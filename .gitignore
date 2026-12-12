@@ -1,0 +1,17 @@
+# macOS & Xcode
+.DS_Store
+dist/
+ios/AntigravityRemote.xcodeproj/
+*.xcworkspace/
+*.xcuserstate
+DerivedData/
+
+# Python
+__pycache__/
+*.py[cod]
+*.log
+
+# Local secrets / artifacts
+.env
+*.ipa
+*.mobileprovision
