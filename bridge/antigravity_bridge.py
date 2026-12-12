@@ -566,13 +566,14 @@ def list_local_brain_conversations(limit: int = 40) -> list[dict[str, Any]]:
         if not tpath.is_file():
             continue
         mtime = tpath.stat().st_mtime
-        summary = child.name
+        summary = ""
+        has_user_input = False
         tail_lines: list[str] = []
         try:
             with tpath.open(encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
             tail_lines = lines[-10:]
-            for line in lines[:30]:
+            for line in lines[:40]:
                 obj = json.loads(line)
                 t = obj.get("type")
                 role = obj.get("role")
@@ -581,9 +582,13 @@ def list_local_brain_conversations(limit: int = 40) -> list[dict[str, Any]]:
                     clean = _extract_user_request_text(raw).replace("\n", " ").strip()
                     if clean:
                         summary = clean[:80]
+                        has_user_input = True
                         break
         except Exception:
             pass
+        # Skip internal subagent / system-only sessions that have no direct user prompt
+        if not has_user_input:
+            continue
         is_running = _infer_transcript_running(tpath, tail_lines)
         entries.append((
             mtime,
