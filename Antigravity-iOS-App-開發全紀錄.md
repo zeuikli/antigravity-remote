@@ -150,3 +150,39 @@
 3. **雙語 Landing Site（借鏡 `openab-site`）**：獨立建立零建置靜態網站倉庫 [`https://github.com/zeuikli/antigravity-remote-site`](https://github.com/zeuikli/antigravity-remote-site)，支援中英自動語系偵測（`/` 英文、`/zh/` 繁體中文）、純黑 OLED 漸層視覺、架構圖、四步驟視覺導覽與 3 步驟快速安裝指令，並直接啟用 **GitHub Pages（HTTPS）**：
    - **正式官網**：[`https://zeuikli.github.io/antigravity-remote-site/`](https://zeuikli.github.io/antigravity-remote-site/)
    - **繁體中文官網**：[`https://zeuikli.github.io/antigravity-remote-site/zh/`](https://zeuikli.github.io/antigravity-remote-site/zh/)
+
+
+---
+
+## 第八階段：真機深度打磨、純 Antigravity Desktop + ELI5 化與關鍵效能突破
+
+在實機（iPhone + MacBook Pro）長期壓測與逐頁截圖對照官方網頁版後，我們又一口氣解決了 6 個高影響力的真實體驗問題，並全面收斂為純 **Antigravity Desktop** 視覺與白話 **ELI5** 調性：
+
+### 踩坑紀錄 #15：LaunchAgent 背景服務找不到 `screencapture`（`Errno 2`）
+- **現象**：在 iPhone 點「拍一張」擷取 Mac 桌面時，Bridge 回報 `伺服器錯誤 (400): [Errno 2] No such file or directory: 'screencapture'`。
+- **根因**：macOS LaunchAgent 背景執行環境的預設 `PATH` 不包含 `/usr/sbin`。
+- **解法**：在 [antigravity_bridge.py](bridge/antigravity_bridge.py) 中改為明確解析絕對路徑 `/usr/sbin/screencapture` 與 `/usr/bin/sips`，並針對未授權螢幕錄製權限的情況提供白話引導說明。
+
+### 踩坑紀錄 #16：`agy -p` 卡死在 `Reading additional input from stdin...` 長達 180 秒
+- **現象**：從 iPhone 送出訊息後，狀態列長時間卡在 `agy: Reading additional input from stdin...`，直到逾時才失敗。
+- **根因**：Bridge 啟動子行程時設定了 `stdin=subprocess.PIPE` 卻未關閉，導致無頭模式（`-p` / `exec` / `run`）的 `agy` 偵測到非 TTY 的開放管線，持續等待標準輸入 EOF。
+- **解法**：對無頭單次執行模式改傳 `stdin=subprocess.DEVNULL`。實測重跑 `/api/sessions/start`，回應時間從卡死 180 秒直接降至 **4.32 秒**（`STATUS: completed`）。
+
+### 踩坑紀錄 #17：對話清單出現內部 Subagent UUID
+- **現象**：對話清單夾雜多筆 `16a30dbe-0fe0-...` 等純 UUID 項目。
+- **根因**：Antigravity 內部子代理（subagent）工作階段以 `SYSTEM_MESSAGE` 開頭，沒有任何 `USER_INPUT`。
+- **解法**：在 `list_local_brain_conversations()` 僅收錄具備真實使用者輸入的對話，過濾所有內部子代理工作階段，清單瞬間乾淨俐落。
+
+### 踩坑紀錄 #18：跨端訊息排序錯置與已完成的舊進度卡卡在最下方
+- **現象**：手機端送出訊息與網頁／桌面端回覆交替出現時排序不符；且回覆結束後，上一輪的 `Ran commands...` 與舊 Task 清單仍停留在最新回覆下方。
+- **解法**：
+  1. 在 Bridge 新增 `merge_messages_chronologically()`，嚴格依 ISO-8601 時間戳合併並去重，完全對齊網頁版時間順序。
+  2. 在 `read_conversation_live_meta()` 遇到新一則 `USER_INPUT` 時立即重置當輪進度，且回覆完成（`isRunning == False`）時自動隱藏舊進度卡。
+  3. 在 iOS 端（[ContentView.swift](ios/Sources/ContentView.swift)）將使用者泡泡中的 `Uploaded files:` 本機長路徑美化為精巧的 `📎 檔名` 附件膠囊。
+
+### 介面與官網同步進化（Antigravity Desktop + ELI5）
+- **純 Antigravity Desktop + ELI5 工具箱**（[ProFeaturesView.swift](ios/Sources/ProFeaturesView.swift)）：移除所有第三方專案術語，統一為「**Antigravity 工具箱**」（終端機／Mac 畫面／切換電腦／引擎與紀錄），修正左上角 `Ow\nner` 斷行改為單行 `● 可操作` / `● 唯讀`（`只看不改` vs `允許操作`），修正首頁模式膠囊與無效 SF Symbol，並補齊「新增 Mac 電腦」欄位標題。
+- **GitHub Pages 官網 + 雙語 Dev Notes**：
+  - 上線中英文 **Dev Notes（開發日誌）** 專頁（[`/notes/`](https://zeuikli.github.io/antigravity-remote-site/notes/)、[`/zh/notes/`](https://zeuikli.github.io/antigravity-remote-site/zh/notes/)）。
+  - 修正手機版頂部導覽列換行問題，並將安裝教學改版為 4 張白話 ELI5 卡片，每張皆附橫向可滑動 `<pre><code>` 與一鍵「複製指令」按鈕。
+- **最新驗證紀錄**：`test_bridge.py` **3/3 PASS**、`AntigravityRemoteTests` **7/7 PASS**、Release `iphoneos` 建置成功，最新 IPA SHA-256 `7ee5ff7ef56befaa278e1d9149d54951fdb507c169c130071b64fe3fec170eec` 已同步至 iCloud Drive。
