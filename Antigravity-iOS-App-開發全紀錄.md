@@ -116,3 +116,37 @@
   - 本篇完整開發紀錄：`AntigravityRemote/Antigravity-iOS-App-開發全紀錄.md`
 
 回頭看這趟開發過程，真正決定產品能不能用的從來不是把第一個畫面畫出來，而是在真機上一個一個踩進 ATS、JSONL 格式、窄螢幕排版、狀態輪詢延遲、CLI 對話庫隔離與無介面權限模型這些深水區，再把每一個坑逐一變成自動化測試與防呆機制。
+
+
+---
+
+## 第六階段：借鏡 OpenAB 生態系，打造超越現有上架版本的 Pro 控制台
+
+為了讓 Antigravity Remote 不只是「遠端聊天視窗」，而是真正超越市面上現有遠端開發 App 的口袋級控制中心，我們深度研究了 5 個 `openabdev` 開源專案，將其最核心的 5 大工程能力原生融入 Mac Bridge 與純黑 OLED iOS App（[ProFeaturesView.swift](ios/Sources/ProFeaturesView.swift)）：
+
+1. **互動式遠端 PTY 終端機（借鏡 `openab-pty`）**：
+   - Mac Bridge 以 Python 標準庫 `pty.openpty()` + `select.select` 背景讀取執行緒建立真實互動 `zsh`，零第三方相依。
+   - iPhone 端提供手機專用快捷鍵列（`Ctrl+C`、`Tab`、`Clear`、`git status`、`ls -la`、`pwd`），隨時與 Agent 共用同一台 Mac 工作目錄。
+2. **Mac 即時螢幕預覽與 Observe／Owner 安全模式（借鏡 `openab-computer`）**：
+   - 新增 `GET /api/computer/screenshot`（透過 macOS `screencapture` + `sips` 壓縮至 1280px 快速傳回）與 `GET /api/computer/sysinfo`（CPU 負載、記憶體、磁碟、電池、前景 App）。
+   - 明確區分 **Observe（唯讀監看）** 與 **Owner（完整控制）** 安全權限：切到 Observe 時，Bridge 會以 HTTP `403` 自動封鎖 PTY、快捷動作與桌面控制並寫入稽核日誌。
+3. **多機艦隊管理（借鏡 `studio`）**：
+   - 支援在 iPhone 儲存多台 Mac／Linux Bridge 主機，一鍵測速（Ping ms）並自由切換目標主機。
+4. **多 CLI 引擎 Broker（借鏡 `openab`）**：
+   - Mac Bridge 自動偵測本機已安裝的編碼 CLI（實測偵測到 `agy`、`claude`、`codex`，亦支援 `gemini`、`opencode`），iOS 端可直接切換執行引擎。
+5. **安全稽核日誌（借鏡 `openab-sb`）**：
+   - 所有遠端啟動、PTY 指令、螢幕擷取與權限封鎖皆寫入 `~/.gemini/antigravity-cli/remote-bridge-audit.jsonl`，可於 iPhone 即時檢視。
+
+### 踩坑紀錄 #14：頂部列重複圖示與 SwiftUI 型別檢查
+- **現象**：實機截圖發現對話頂部列出現兩個相同的教學播放圖示；此外 `ProFeaturesView.swift` 在 `ForEach` 內嵌較多三元運算時觸發 Swift 編譯器型別檢查逾時。
+- **解法**：將 `homeTopBar` 與 `conversationTopBar` 全面去重（各保留 1 個藍色 `▶` 教學影片與 1 個綠色 `>_` Pro 控制台），並將引擎列抽出獨立函式 `engineRow(_:)`；重跑 `AntigravityRemoteTests` **7/7 PASS**、Release `iphoneos` 建置成功。
+
+---
+
+## 第七階段：安全審查、雙 Repo 開源上線與 GitHub Pages Landing Site
+
+1. **開源前安全掃描**：全面掃描原始碼與紀錄檔，確認零 Token 外洩，並將預設 `@AppStorage` 與測試中的私人 Tailscale 主機名稱／IP 去識別化為通用範例，確保開源倉庫乾淨安全。
+2. **主程式開源發佈**：建立並推送至 [`https://github.com/zeuikli/antigravity-remote`](https://github.com/zeuikli/antigravity-remote)（涵蓋純黑 OLED SwiftUI iOS App、零相依 Python Mac Bridge、LaunchAgent 腳本、內建導引影片與完整開發全紀錄）。
+3. **雙語 Landing Site（借鏡 `openab-site`）**：獨立建立零建置靜態網站倉庫 [`https://github.com/zeuikli/antigravity-remote-site`](https://github.com/zeuikli/antigravity-remote-site)，支援中英自動語系偵測（`/` 英文、`/zh/` 繁體中文）、純黑 OLED 漸層視覺、架構圖、四步驟視覺導覽與 3 步驟快速安裝指令，並直接啟用 **GitHub Pages（HTTPS）**：
+   - **正式官網**：[`https://zeuikli.github.io/antigravity-remote-site/`](https://zeuikli.github.io/antigravity-remote-site/)
+   - **繁體中文官網**：[`https://zeuikli.github.io/antigravity-remote-site/zh/`](https://zeuikli.github.io/antigravity-remote-site/zh/)
