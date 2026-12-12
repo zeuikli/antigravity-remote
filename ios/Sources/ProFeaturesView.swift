@@ -4,36 +4,35 @@ import UIKit
 enum ProHubTab: String, CaseIterable, Identifiable {
     case pty = "終端機"
     case computer = "Mac 畫面"
-    case fleet = "多機艦隊"
-    case enginesAudit = "引擎・稽核"
+    case fleet = "切換電腦"
+    case enginesAudit = "引擎與紀錄"
 
     var id: String { rawValue }
     var icon: String {
         switch self {
-        case .pty: return "terminal.fill"
-        case .computer: return "desktopcomputer"
-        case .fleet: return "server.rack"
-        case .enginesAudit: return "cpu.fill"
+        case .pty: return "terminal"
+        case .computer: return "macwindow"
+        case .fleet: return "laptopcomputer"
+        case .enginesAudit: return "sparkles"
         }
     }
 }
 
-/// Pro Control Center inspired by openab, openab-computer, studio, openab-sb & openab-pty.
-/// Gives Antigravity Remote native PTY shell, Mac screen peek + Observe/Owner safety profile,
-/// multi-machine Fleet switching, multi-CLI engine broker, and security audit trail.
+/// Antigravity Desktop-styled companion toolbox with plain ELI5 copy:
+/// Interactive Mac Terminal, Live Mac Screen & Health, Multi-Mac Switcher, and Engine & Activity Log.
 struct ProFeaturesView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: ProHubTab = .pty
 
-    // PTY State
+    // Terminal State
     @State private var ptySession: PTYSession?
     @State private var ptyInput: String = ""
     @State private var ptyError: String?
     @State private var isStartingPTY = false
 
-    // Computer State
+    // Mac Screen & Health State
     @State private var sysInfo: ComputerSysInfo?
     @State private var screenshotImage: UIImage?
     @State private var screenshotTimestamp: String = ""
@@ -41,7 +40,7 @@ struct ProFeaturesView: View {
     @State private var isCapturingScreen = false
     @State private var showZoomedScreen = false
 
-    // Fleet State
+    // Multi-Mac Switcher State
     @State private var showAddHost = false
     @State private var newHostLabel = ""
     @State private var newHostURL = ""
@@ -49,37 +48,38 @@ struct ProFeaturesView: View {
     @State private var newHostCwd = ""
     @State private var hostPings: [String: Int] = [:]
 
-    // Engines & Audit State
+    // Engines & Activity Log State
     @State private var engines: [CodingEngineItem] = []
     @State private var auditEntries: [AuditLogEntry] = []
-    @State private var isLoadingAudit = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // 4-Tab OLED Segmented Bar
+                // Antigravity Desktop minimalist 4-tab bar
                 HStack(spacing: 6) {
                     ForEach(ProHubTab.allCases) { tab in
+                        let active = selectedTab == tab
                         Button {
                             selectedTab = tab
                         } label: {
                             VStack(spacing: 4) {
                                 Image(systemName: tab.icon)
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.system(size: 14, weight: .medium))
                                 Text(tab.rawValue)
-                                    .font(.caption2.weight(.semibold))
+                                    .font(.caption2.weight(.medium))
+                                    .lineLimit(1)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(
-                                selectedTab == tab ? AGYTheme.accentBlue.opacity(0.22) : AGYTheme.surface,
+                                active ? AGYTheme.pill : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(selectedTab == tab ? AGYTheme.accentBlue : AGYTheme.border, lineWidth: 1)
+                                    .stroke(active ? AGYTheme.border : AGYTheme.borderSubtle, lineWidth: 1)
                             )
-                            .foregroundStyle(selectedTab == tab ? .white : AGYTheme.textSecondary)
+                            .foregroundStyle(active ? .white : AGYTheme.textSecondary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -88,9 +88,8 @@ struct ProFeaturesView: View {
                 .padding(.vertical, 10)
                 .background(AGYTheme.bg)
 
-                Divider().overlay(AGYTheme.border)
+                Divider().overlay(AGYTheme.borderSubtle)
 
-                // Active Tab Content
                 switch selectedTab {
                 case .pty:
                     ptyTerminalTab
@@ -103,22 +102,24 @@ struct ProFeaturesView: View {
                 }
             }
             .background(AGYTheme.bg.ignoresSafeArea())
-            .navigationTitle("Antigravity Pro 控制台")
+            .navigationTitle("Antigravity 工具箱")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Circle()
                             .fill(store.computerProfile == "owner" ? AGYTheme.onlineGreen : .orange)
-                            .frame(width: 8, height: 8)
-                        Text(store.computerProfile == "owner" ? "Owner" : "Observe")
+                            .frame(width: 7, height: 7)
+                        Text(store.computerProfile == "owner" ? "可操作" : "唯讀")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(store.computerProfile == "owner" ? AGYTheme.onlineGreen : .orange)
+                            .lineLimit(1)
                     }
+                    .fixedSize()
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") { dismiss() }
-                        .foregroundStyle(AGYTheme.accentBlue)
+                        .foregroundStyle(.white)
                 }
             }
             .task {
@@ -145,7 +146,7 @@ struct ProFeaturesView: View {
                         }
                     }
                     .background(Color.black.ignoresSafeArea())
-                    .navigationTitle("Mac 螢幕預覽")
+                    .navigationTitle("Mac 桌面預覽")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -163,16 +164,15 @@ struct ProFeaturesView: View {
         .presentationBackground(AGYTheme.bg)
     }
 
-    // MARK: - Tab 1: Interactive PTY Terminal (openab-pty inspired)
+    // MARK: - Tab 1: Mac Terminal (ELI5)
 
     private var ptyTerminalTab: some View {
         VStack(spacing: 0) {
-            // PTY Header Bar
             HStack(spacing: 10) {
                 if let sess = ptySession {
                     Circle()
                         .fill(sess.isRunning ? AGYTheme.onlineGreen : .gray)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 7, height: 7)
                     Text("\(URL(fileURLWithPath: sess.cwd).lastPathComponent) · PID \(sess.pid)")
                         .font(.caption.monospaced())
                         .foregroundStyle(AGYTheme.textSecondary)
@@ -186,15 +186,15 @@ struct ProFeaturesView: View {
                         }
                     } label: {
                         Text("停止")
-                            .font(.caption.weight(.semibold))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.red)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(Color.red.opacity(0.15), in: Capsule())
+                            .background(Color.red.opacity(0.14), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text("互動式 Mac 終端機 (PTY)")
+                    Text("直接操作 Mac 命令列")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(AGYTheme.textSecondary)
                     Spacer()
@@ -204,17 +204,18 @@ struct ProFeaturesView: View {
                 } label: {
                     HStack(spacing: 4) {
                         if isStartingPTY {
-                            ProgressView().controlSize(.mini).tint(.white)
+                            ProgressView().controlSize(.mini).tint(.black)
                         } else {
-                            Image(systemName: "plus.rectangle.fill")
+                            Image(systemName: "plus")
+                                .font(.caption.weight(.bold))
                         }
-                        Text(ptySession == nil ? "啟動 Shell" : "新視窗")
+                        Text(ptySession == nil ? "開啟終端機" : "新視窗")
                             .font(.caption.weight(.semibold))
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.black)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(AGYTheme.accentBlue, in: Capsule())
+                    .background(Color.white, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -232,33 +233,32 @@ struct ProFeaturesView: View {
                     .background(Color.orange.opacity(0.12))
             }
 
-            // Live Monospace Terminal Output
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if let sess = ptySession {
-                            Text(sess.output.isEmpty ? "zsh 已就緒，輸入下方指令即可在 Mac 執行..." : sess.output)
-                                .font(.system(size: 12, design: .monospaced))
-                                .foregroundStyle(Color(red: 0.86, green: 0.96, blue: 0.88))
+                            Text(sess.output.isEmpty ? "終端機已開啟，在下方輸入指令就能直接讓 Mac 執行。" : sess.output)
+                                .font(.system(size: 12.5, design: .monospaced))
+                                .foregroundStyle(Color(white: 0.90))
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(12)
                         } else {
-                            VStack(spacing: 12) {
+                            VStack(spacing: 10) {
                                 Image(systemName: "terminal")
-                                    .font(.system(size: 36))
+                                    .font(.system(size: 32))
                                     .foregroundStyle(AGYTheme.textSecondary)
-                                Text("隨時與 Agent 共用同一台 Mac 終端機")
+                                Text("把 Mac 終端機放進口袋")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.white)
-                                Text("靈感來自 openab-pty：點右上角「啟動 Shell」，即可直接透過 Tailscale 在 iPhone 執行 git、xcodebuild、tail 等任何指令。")
+                                Text("點右上角「開啟終端機」，就能像坐在 Mac 前一樣跑 git、建置或查看檔案，和 Antigravity 共用同一個專案資料夾。")
                                     .font(.caption)
                                     .foregroundStyle(AGYTheme.textSecondary)
                                     .multilineTextAlignment(.center)
-                                    .padding(.horizontal, 24)
+                                    .padding(.horizontal, 28)
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(.top, 70)
+                            .padding(.top, 72)
                         }
                         Color.clear.frame(height: 1).id("pty-bottom")
                     }
@@ -269,7 +269,6 @@ struct ProFeaturesView: View {
                 }
             }
 
-            // Quick Terminal Touch Keys
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ptyQuickKey("Ctrl+C", send: "\u{03}", raw: true, tint: .red)
@@ -284,12 +283,11 @@ struct ProFeaturesView: View {
             }
             .background(AGYTheme.surface)
 
-            // Command Input Bar
             HStack(spacing: 8) {
                 Text("$")
                     .font(.system(size: 14, weight: .bold, design: .monospaced))
-                    .foregroundStyle(AGYTheme.onlineGreen)
-                TextField("輸入指令（例如 git log -n 5）", text: $ptyInput)
+                    .foregroundStyle(AGYTheme.textSecondary)
+                TextField("輸入指令（例如 git status）", text: $ptyInput)
                     .font(.system(size: 14, design: .monospaced))
                     .foregroundStyle(.white)
                     .textInputAutocapitalization(.never)
@@ -298,7 +296,7 @@ struct ProFeaturesView: View {
                 Button(action: sendPTYCommand) {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 26))
-                        .foregroundStyle(ptySession?.isRunning == true ? AGYTheme.accentBlue : AGYTheme.textSecondary)
+                        .foregroundStyle(ptySession?.isRunning == true ? .white : AGYTheme.textSecondary)
                 }
                 .disabled(ptySession?.isRunning != true || ptyInput.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -321,12 +319,12 @@ struct ProFeaturesView: View {
             }
         } label: {
             Text(title)
-                .font(.caption.monospaced().weight(.semibold))
+                .font(.caption.monospaced().weight(.medium))
                 .foregroundStyle(tint)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(AGYTheme.pill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(ptySession?.isRunning != true)
@@ -357,40 +355,40 @@ struct ProFeaturesView: View {
         }
     }
 
-    // MARK: - Tab 2: Mac Screen Peek & Observe/Owner Safety Profile (openab-computer inspired)
+    // MARK: - Tab 2: Mac Screen & Health (ELI5)
 
     private var computerMonitorTab: some View {
         ScrollView {
             VStack(spacing: 14) {
-                // Observe vs Owner Safety Switch
+                // ELI5 Safety Lock
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Image(systemName: "shield.lefthalf.filled")
+                        Image(systemName: "lock.shield")
                             .foregroundStyle(store.computerProfile == "owner" ? AGYTheme.onlineGreen : .orange)
-                        Text("安全權限模式（Observe / Owner）")
+                        Text("遠端安全鎖")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Spacer()
                     }
                     Text(store.computerProfile == "owner"
-                         ? "Owner 模式：允許遠端終端機 (PTY)、快捷動作與視窗控制。"
-                         : "Observe 唯讀模式：僅允許查看螢幕與系統狀態，自動封鎖 PTY 與遠端指令執行。")
+                         ? "目前可以操作 Mac（開終端機、執行快捷指令）。如果只想安心看進度，隨時可以切成「只看不改」。"
+                         : "已鎖定為「只看不改」：可以看螢幕和電腦狀態，所有會動到 Mac 的指令都會被自動擋下。")
                         .font(.caption)
                         .foregroundStyle(AGYTheme.textSecondary)
 
                     HStack(spacing: 10) {
-                        profileButton(title: "Observe（唯讀監看）", value: "observe", tint: .orange)
-                        profileButton(title: "Owner（完整控制）", value: "owner", tint: AGYTheme.onlineGreen)
+                        profileButton(title: "只看不改（唯讀）", value: "observe", tint: .orange)
+                        profileButton(title: "允許操作（完整）", value: "owner", tint: AGYTheme.onlineGreen)
                     }
                 }
                 .padding(14)
                 .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
 
-                // Live Mac Screen Peek
+                // Live Mac Screen Preview
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Label("Mac 即時螢幕預覽", systemImage: "display")
+                        Label("看一下 Mac 桌面", systemImage: "macwindow")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Spacer()
@@ -399,17 +397,17 @@ struct ProFeaturesView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 if isCapturingScreen {
-                                    ProgressView().controlSize(.mini).tint(.white)
+                                    ProgressView().controlSize(.mini).tint(.black)
                                 } else {
-                                    Image(systemName: "camera.viewfinder")
+                                    Image(systemName: "camera")
                                 }
-                                Text("擷取畫面")
+                                Text("拍一張")
                                     .font(.caption.weight(.semibold))
                             }
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(AGYTheme.accentBlue, in: Capsule())
+                            .background(Color.white, in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -422,30 +420,39 @@ struct ProFeaturesView: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
-                        Text("點擊圖片可放大檢視 · \(screenshotTimestamp)")
+                        Text("點圖片可放大檢視 · \(screenshotTimestamp)")
                             .font(.caption2)
                             .foregroundStyle(AGYTheme.textSecondary)
                     } else if let err = screenshotError {
-                        Text(err)
-                            .font(.caption)
-                            .foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("還沒授權 Mac 螢幕截圖")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.orange)
+                            Text("請在 Mac 打開「系統設定 → 隱私權與安全性 → 螢幕錄製」，允許 Python / 終端機後再試一次。")
+                                .font(.caption2)
+                                .foregroundStyle(AGYTheme.textSecondary)
+                            Text(err)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(AGYTheme.textSecondary.opacity(0.75))
+                                .lineLimit(2)
+                        }
                     } else {
-                        Text("點「擷取畫面」即可透過 Tailscale 安全查看 Mac 目前桌面狀態（需 Mac 系統已允許螢幕錄製權限）。")
+                        Text("點一下「拍一張」，就能透過加密通道安全查看 Mac 螢幕現在的畫面。")
                             .font(.caption)
                             .foregroundStyle(AGYTheme.textSecondary)
                     }
                 }
                 .padding(14)
                 .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
 
-                // System Telemetry Grid
+                // Mac Health Cards
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Label("Mac 即時系統監控", systemImage: "gauge.with.dots.needle.67percent")
+                        Label("Mac 電腦健康度", systemImage: "cpu")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Spacer()
@@ -453,16 +460,16 @@ struct ProFeaturesView: View {
                             Task { await refreshSysInfo() }
                         } label: {
                             Image(systemName: "arrow.clockwise")
-                                .foregroundStyle(AGYTheme.accentBlue)
+                                .foregroundStyle(AGYTheme.textSecondary)
                         }
                     }
 
                     if let info = sysInfo {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                            metricCard("CPU 負載 (1m / 5m)", value: "\(info.loadAvg1m) / \(info.loadAvg5m)", sub: "\(info.cpuCount) 核心")
-                            metricCard("記憶體", value: info.memorySummary, sub: info.hostname.replacingOccurrences(of: ".local", with: ""))
-                            metricCard("磁碟可用空間", value: "\(info.diskFreeGB) GB", sub: "總計 \(info.diskTotalGB) GB")
-                            metricCard("電池 / 電源", value: info.battery, sub: "前景 App：\(info.frontmostApp)")
+                            metricCard("處理器忙碌度", value: "\(info.loadAvg1m) / \(info.loadAvg5m)", sub: "\(info.cpuCount) 核心")
+                            metricCard("記憶體使用", value: info.memorySummary, sub: info.hostname.replacingOccurrences(of: ".local", with: ""))
+                            metricCard("硬碟剩餘空間", value: "\(info.diskFreeGB) GB", sub: "總共 \(info.diskTotalGB) GB")
+                            metricCard("電量與電源", value: info.battery, sub: "目前視窗：\(info.frontmostApp)")
                         }
                     } else {
                         ProgressView().tint(.white)
@@ -470,7 +477,7 @@ struct ProFeaturesView: View {
                 }
                 .padding(14)
                 .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
             }
             .padding(14)
         }
@@ -489,8 +496,8 @@ struct ProFeaturesView: View {
                 .font(.caption.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
-                .background(active ? tint.opacity(0.22) : AGYTheme.pill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(active ? tint : AGYTheme.border, lineWidth: 1))
+                .background(active ? tint.opacity(0.18) : AGYTheme.pill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(active ? tint : AGYTheme.borderSubtle, lineWidth: 1))
                 .foregroundStyle(active ? tint : AGYTheme.textSecondary)
         }
         .buttonStyle(.plain)
@@ -525,7 +532,7 @@ struct ProFeaturesView: View {
                 screenshotImage = img
                 screenshotTimestamp = AGYTimestampFormatter.relative(res.timestamp)
             } else {
-                screenshotError = res.error.isEmpty ? "無法解碼截圖" : res.error
+                screenshotError = res.error.isEmpty ? "無法讀取螢幕畫面" : res.error
             }
         } catch {
             screenshotError = error.localizedDescription
@@ -539,17 +546,17 @@ struct ProFeaturesView: View {
         }
     }
 
-    // MARK: - Tab 3: Multi-Machine Fleet Switcher (studio inspired)
+    // MARK: - Tab 3: Switch Mac (ELI5)
 
     private var fleetManagerTab: some View {
         ScrollView {
             VStack(spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("多機艦隊管理（Fleet Control）")
+                        Text("我的電腦清單")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
-                        Text("一鍵在多台 Mac / Linux Bridge 主機之間切換，支援 Tailscale 跨網段。")
+                        Text("家裡和公司有多台 Mac 時，在這裡點一下就能無縫切換。")
                             .font(.caption)
                             .foregroundStyle(AGYTheme.textSecondary)
                     }
@@ -557,16 +564,16 @@ struct ProFeaturesView: View {
                     Button {
                         newHostLabel = ""
                         newHostURL = "http://"
-                        newHostToken = store.token
+                        newHostToken = ""
                         newHostCwd = ""
                         showAddHost = true
                     } label: {
-                        Label("新增主機", systemImage: "plus")
+                        Label("新增電腦", systemImage: "plus")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(AGYTheme.accentBlue, in: Capsule())
+                            .background(Color.white, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -576,19 +583,19 @@ struct ProFeaturesView: View {
                     HStack(spacing: 12) {
                         Circle()
                             .fill(isCurrent && store.isConnected ? AGYTheme.onlineGreen : (hostPings[host.id] != nil ? AGYTheme.onlineGreen : .gray))
-                            .frame(width: 10, height: 10)
+                            .frame(width: 9, height: 9)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(host.label)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.white)
                                 if isCurrent {
-                                    Text("使用中")
+                                    Text("連線中")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(AGYTheme.onlineGreen)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(AGYTheme.onlineGreen.opacity(0.16), in: Capsule())
+                                        .background(AGYTheme.onlineGreen.opacity(0.15), in: Capsule())
                                 }
                             }
                             Text(host.baseURL)
@@ -596,7 +603,7 @@ struct ProFeaturesView: View {
                                 .foregroundStyle(AGYTheme.textSecondary)
                                 .lineLimit(1)
                             if let ms = hostPings[host.id] {
-                                Text("Ping: \(ms) ms")
+                                Text("連線速度：\(ms) ms")
                                     .font(.caption2.monospaced())
                                     .foregroundStyle(AGYTheme.onlineGreen)
                             }
@@ -610,10 +617,10 @@ struct ProFeaturesView: View {
                                 }
                             }
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.black)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(AGYTheme.accentBlue, in: Capsule())
+                            .background(Color.white, in: Capsule())
                             .buttonStyle(.plain)
                         }
                         if store.fleetHosts.count > 1 {
@@ -631,20 +638,20 @@ struct ProFeaturesView: View {
                     .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(isCurrent ? AGYTheme.accentBlue : AGYTheme.border, lineWidth: 1)
+                            .stroke(isCurrent ? AGYTheme.border : AGYTheme.borderSubtle, lineWidth: 1)
                     )
                 }
 
                 Button {
                     Task { await pingAllFleetHosts() }
                 } label: {
-                    Label("測速所有艦隊主機", systemImage: "waveform.path.ecg")
+                    Label("測試全部電腦連線速度", systemImage: "waveform.path.ecg")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AGYTheme.accentBlue)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -655,19 +662,28 @@ struct ProFeaturesView: View {
     private var addFleetHostSheet: some View {
         NavigationStack {
             Form {
-                Section("新增遠端 Bridge 主機") {
-                    TextField("名稱（例如 Mac mini 伺服器）", text: $newHostLabel)
-                    TextField("網址（例如 http://mac-mini.ts.net:8765）", text: $newHostURL)
+                Section("電腦名稱") {
+                    TextField("例如：家裡的 Mac mini", text: $newHostLabel)
+                }
+                Section("Tailscale 連線網址") {
+                    TextField("例如：http://my-mac.tailnet.ts.net:8765", text: $newHostURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("X-AGY-Token 金鑰", text: $newHostToken)
-                    TextField("預設工作目錄（選填）", text: $newHostCwd)
+                }
+                Section("Bridge 連線金鑰（X-AGY-Token）") {
+                    TextField("貼上 Mac Bridge 顯示的連線金鑰", text: $newHostToken)
                         .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                Section("預設專案資料夾（可留空）") {
+                    TextField("例如：/Users/you/my-project", text: $newHostCwd)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
             }
             .scrollContentBackground(.hidden)
             .background(AGYTheme.bg)
-            .navigationTitle("新增艦隊主機")
+            .navigationTitle("新增 Mac 電腦")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -676,7 +692,7 @@ struct ProFeaturesView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("儲存") {
                         let host = FleetHost(
-                            label: newHostLabel.isEmpty ? "Remote Mac" : newHostLabel,
+                            label: newHostLabel.isEmpty ? "我的 Mac" : newHostLabel,
                             baseURL: BridgeClient.normalizeBaseURL(newHostURL),
                             token: newHostToken.trimmingCharacters(in: .whitespacesAndNewlines),
                             defaultCwd: newHostCwd.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -703,17 +719,16 @@ struct ProFeaturesView: View {
         }
     }
 
-    // MARK: - Tab 4: Multi-CLI Agent Broker & Security Audit Log (openab + openab-sb inspired)
+    // MARK: - Tab 4: AI Engines & Activity Log (ELI5)
 
     private var enginesAndAuditTab: some View {
         ScrollView {
             VStack(spacing: 14) {
-                // Multi-CLI Engine Picker
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("多引擎 CLI Broker（自動偵測 Mac 已安裝代理）")
+                    Text("選擇 Mac 上的 AI 引擎")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
-                    Text("靈感來自 openab：除了預設的 Antigravity `agy` 外，可直接切換本機已安裝的 Claude Code / Codex / OpenCode / Gemini CLI 執行任務。")
+                    Text("預設使用 Google Antigravity 官方引擎；如果這台 Mac 也裝了其他 AI 助手，可以在這裡自由切換。")
                         .font(.caption)
                         .foregroundStyle(AGYTheme.textSecondary)
 
@@ -723,12 +738,11 @@ struct ProFeaturesView: View {
                 }
                 .padding(14)
                 .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
 
-                // Security Audit Trail (openab-sb inspired)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Label("安全稽核日誌 (audit.jsonl)", systemImage: "list.bullet.clipboard.fill")
+                        Label("最近遠端操作紀錄", systemImage: "clock.arrow.circlepath")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                         Spacer()
@@ -736,12 +750,12 @@ struct ProFeaturesView: View {
                             Task { await refreshAudit() }
                         } label: {
                             Image(systemName: "arrow.clockwise")
-                                .foregroundStyle(AGYTheme.accentBlue)
+                                .foregroundStyle(AGYTheme.textSecondary)
                         }
                     }
 
                     if auditEntries.isEmpty {
-                        Text("尚無遠端執行紀錄。")
+                        Text("目前還沒有任何遠端操作紀錄。")
                             .font(.caption)
                             .foregroundStyle(AGYTheme.textSecondary)
                     } else {
@@ -753,8 +767,8 @@ struct ProFeaturesView: View {
                                     .padding(.top, 5)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
-                                        Text(item.action)
-                                            .font(.caption.monospaced().weight(.semibold))
+                                        Text(friendlyActionTitle(item.action))
+                                            .font(.caption.weight(.semibold))
                                             .foregroundStyle(.white)
                                         Spacer()
                                         Text(AGYTimestampFormatter.relative(item.timestamp))
@@ -768,23 +782,39 @@ struct ProFeaturesView: View {
                                 }
                             }
                             .padding(.vertical, 4)
-                            Divider().overlay(AGYTheme.border.opacity(0.6))
+                            Divider().overlay(AGYTheme.borderSubtle)
                         }
                     }
                 }
                 .padding(14)
                 .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.border, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AGYTheme.borderSubtle, lineWidth: 1))
             }
             .padding(14)
+        }
+    }
+
+    private func friendlyActionTitle(_ raw: String) -> String {
+        switch raw {
+        case "session.start": return "發送 AI 任務"
+        case "session.cancel": return "停止 AI 任務"
+        case "pty.start": return "開啟 Mac 終端機"
+        case "pty.input": return "執行終端機指令"
+        case "pty.cancel": return "關閉 Mac 終端機"
+        case "computer.screenshot": return "擷取 Mac 桌面畫面"
+        case "computer.profile": return "切換遠端安全鎖"
+        case "quick_action": return "執行快捷指令"
+        case "desktop.action": return "操作 Mac 桌面視窗"
+        case "security.blocked": return "安全鎖已攔截操作"
+        default: return raw
         }
     }
 
     private func engineRow(_ eng: CodingEngineItem) -> some View {
         let selected = store.selectedEngine == eng.id
         let badgeColor: Color = eng.installed ? AGYTheme.onlineGreen : .gray
-        let rowBg: Color = selected ? AGYTheme.accentBlue.opacity(0.14) : AGYTheme.pill
-        let rowBorder: Color = selected ? AGYTheme.accentBlue : AGYTheme.border
+        let rowBg: Color = selected ? AGYTheme.pill : AGYTheme.bg
+        let rowBorder: Color = selected ? Color.white.opacity(0.45) : AGYTheme.borderSubtle
         return Button {
             if eng.installed {
                 store.selectedEngine = eng.id
@@ -792,18 +822,18 @@ struct ProFeaturesView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? AGYTheme.accentBlue : AGYTheme.textSecondary)
+                    .foregroundStyle(selected ? .white : AGYTheme.textSecondary)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(eng.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(eng.installed ? .white : AGYTheme.textSecondary)
-                        Text(eng.installed ? "已安裝" : "未安裝")
+                        Text(eng.installed ? "可用" : "未安裝")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(badgeColor)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(badgeColor.opacity(0.15), in: Capsule())
+                            .background(badgeColor.opacity(0.14), in: Capsule())
                     }
                     Text(eng.installed ? eng.path : eng.description)
                         .font(.caption2.monospaced())
@@ -833,8 +863,6 @@ struct ProFeaturesView: View {
     }
 
     private func refreshAudit() async {
-        isLoadingAudit = true
-        defer { isLoadingAudit = false }
         if let res = try? await store.client.fetchAudit(limit: 50) {
             auditEntries = res.entries
         }

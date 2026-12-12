@@ -1059,10 +1059,12 @@ class ComputerController:
 
     def screenshot(self, max_width: int = 1280) -> dict[str, Any]:
         """Captures Mac screen via macOS screencapture (requires standard Screen Recording permission)."""
+        sc_bin = shutil.which("screencapture") or "/usr/sbin/screencapture"
+        sips_bin = shutil.which("sips") or "/usr/bin/sips"
         with tempfile.TemporaryDirectory(prefix="agy-screen-") as td:
             raw_jpg = os.path.join(td, "screen.jpg")
             r = subprocess.run(
-                ["screencapture", "-x", "-t", "jpg", raw_jpg],
+                [sc_bin, "-x", "-t", "jpg", raw_jpg],
                 capture_output=True,
                 text=True,
                 timeout=8,
@@ -1076,9 +1078,9 @@ class ComputerController:
                     "bytes": 0,
                     "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 }
-            if shutil.which("sips"):
+            if os.path.isfile(sips_bin):
                 subprocess.run(
-                    ["sips", "-Z", str(max(480, min(max_width, 1920))), "-s", "formatOptions", "72", raw_jpg],
+                    [sips_bin, "-Z", str(max(480, min(max_width, 1920))), "-s", "formatOptions", "72", raw_jpg],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=6,

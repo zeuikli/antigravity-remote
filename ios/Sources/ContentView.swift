@@ -494,20 +494,26 @@ struct ContentView: View {
                         .padding(.top, 10)
                     }
 
-                    // Mode Quick Pills + Guide & Exclusive Hub button
-                    HStack(spacing: 8) {
+                    // Mode Quick Pills + ELI5 Guide button (single-line Antigravity Desktop style)
+                    HStack(spacing: 6) {
                         modeChip("原生", mode: .native, icon: "sparkles")
-                        modeChip("Desktop 三欄", mode: .desktop, icon: "macwindow")
-                        modeChip("官方網頁版", mode: .web, icon: "globe")
-                        Spacer()
+                        modeChip("Desktop", mode: .desktop, icon: "macwindow")
+                        modeChip("網頁版", mode: .web, icon: "globe")
+                        Spacer(minLength: 4)
                         Button { showOnboardingGuide = true } label: {
-                            Label("導引", systemImage: "play.rectangle.fill")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(AGYTheme.accentBlue.opacity(0.28), in: Capsule())
-                                .overlay(Capsule().stroke(AGYTheme.accentBlue.opacity(0.6), lineWidth: 1))
+                            HStack(spacing: 4) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 10))
+                                Text("教學")
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(AGYTheme.accentBlue.opacity(0.24), in: Capsule())
+                            .overlay(Capsule().stroke(AGYTheme.accentBlue.opacity(0.55), lineWidth: 1))
+                            .fixedSize()
                         }
                         .buttonStyle(.plain)
                     }
@@ -546,7 +552,7 @@ struct ContentView: View {
                     // Plugins row (Screenshot 1)
                     Button { showPlugins = true } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "square.grid.2x2.badge.plus")
+                            Image(systemName: "puzzlepiece.extension")
                                 .font(.body)
                                 .foregroundStyle(AGYTheme.textSecondary)
                             Text("Plugins")
