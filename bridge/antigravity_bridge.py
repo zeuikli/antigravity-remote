@@ -608,6 +608,47 @@ def list_local_brain_conversations(limit: int = 40) -> list[dict[str, Any]]:
     return [item for _, item in entries[:limit]]
 
 
+def _parse_iso_ts(ts: str) -> float:
+    s = (ts or "").strip()
+    if not s:
+        return 0.0
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        return datetime.datetime.fromisoformat(s).timestamp()
+    except Exception:
+        return 0.0
+
+
+def merge_messages_chronologically(
+    base_msgs: list[dict[str, Any]],
+    extra_msgs: list[dict[str, Any]],
+    limit: int = 80,
+) -> list[dict[str, Any]]:
+    """Merges transcript messages and Bridge overlay messages in exact chronological order (Web parity)."""
+    tagged: list[tuple[float, int, dict[str, Any]]] = []
+    seq = 0
+    for m in base_msgs:
+        tagged.append((_parse_iso_ts(str(m.get("timestamp", ""))), seq, m))
+        seq += 1
+    for m in extra_msgs:
+        tagged.append((_parse_iso_ts(str(m.get("timestamp", ""))), seq, m))
+        seq += 1
+    tagged.sort(key=lambda item: (item[0], item[1]))
+    deduped: list[dict[str, Any]] = []
+    for ts_val, _, m in tagged:
+        if deduped:
+            prev = deduped[-1]
+            if (
+                prev.get("role") == m.get("role")
+                and str(prev.get("content", ""))[:120] == str(m.get("content", ""))[:120]
+                and abs(ts_val - _parse_iso_ts(str(prev.get("timestamp", "")))) < 5.0
+            ):
+                continue
+        deduped.append(m)
+    return deduped[-limit:]
+
+
 def read_conversation_transcript(conv_id: str, limit: int = 80) -> list[dict[str, Any]]:
     tpath = BRAIN_DIR / conv_id / ".system_generated" / "logs" / "transcript.jsonl"
     if not tpath.is_file():
@@ -1458,10 +1499,11 @@ def make_handler(token: str, sessions: SessionManager) -> type[BaseHTTPRequestHa
                     meta = read_conversation_live_meta(cid)
                     base_msgs = read_conversation_transcript(cid)
                     extra_msgs = sessions.overlay_messages(cid)
+                    merged_msgs = merge_messages_chronologically(base_msgs, extra_msgs, limit=80)
                     is_live_running = bool(meta["isRunning"]) or sessions.has_running_for(cid)
                     self._send_json(HTTPStatus.OK, {
                         "conversationId": cid,
-                        "messages": (base_msgs + extra_msgs)[-80:],
+                        "messages": merged_msgs,
                         "liveStatus": {
                             "isRunning": is_live_running,
                             "currentFocus": sessions.live_focus_for(cid) or meta["currentFocus"],
