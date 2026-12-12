@@ -852,20 +852,43 @@ struct ContentView: View {
 
         return VStack(alignment: msg.role == "user" ? .trailing : .leading, spacing: 6) {
             if msg.role == "user" {
+                let parsedUser = Self.splitUploadedAttachments(msg.content)
                 HStack {
                     Spacer(minLength: 52)
-                    Text(msg.content)
-                        .font(.body)
-                        .foregroundStyle(.white)
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
-                        .background(AGYTheme.elevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .contextMenu {
-                            Button { copyMessage(msg) } label: { Label("複製文字", systemImage: "doc.on.doc") }
-                            Button { composerText = msg.content } label: { Label("重新編輯送出", systemImage: "pencil") }
-                            Button { showTextSelectSheet = msg } label: { Label("自由選取文字", systemImage: "text.cursor") }
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !parsedUser.body.isEmpty {
+                            Text(parsedUser.body)
+                                .font(.body)
+                                .foregroundStyle(.white)
+                                .textSelection(.enabled)
                         }
+                        if !parsedUser.attachments.isEmpty {
+                            VStack(alignment: .leading, spacing: 4) {
+                                ForEach(parsedUser.attachments, id: \.self) { fname in
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "paperclip")
+                                            .font(.caption2)
+                                            .foregroundStyle(AGYTheme.accentBlue)
+                                        Text(fname)
+                                            .font(.caption.monospaced())
+                                            .foregroundStyle(AGYTheme.textSecondary)
+                                            .lineLimit(1)
+                                    }
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(AGYTheme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .background(AGYTheme.elevated, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .contextMenu {
+                        Button { copyMessage(msg) } label: { Label("複製文字", systemImage: "doc.on.doc") }
+                        Button { composerText = parsedUser.body.isEmpty ? msg.content : parsedUser.body } label: { Label("重新編輯送出", systemImage: "pencil") }
+                        Button { showTextSelectSheet = msg } label: { Label("自由選取文字", systemImage: "text.cursor") }
+                    }
                 }
                 HStack(spacing: 12) {
                     Spacer()
@@ -1142,11 +1165,31 @@ struct ContentView: View {
 
     // MARK: - Actions
 
+    private static func splitUploadedAttachments(_ raw: String) -> (body: String, attachments: [String]) {
+        guard let range = raw.range(of: "\n\nUploaded files:\n") ?? raw.range(of: "Uploaded files:\n") else {
+            return (raw, [])
+        }
+        let body = String(raw[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail = String(raw[range.upperBound...])
+        let files = tail
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.hasPrefix("- ") }
+            .map { line -> String in
+                let path = String(line.dropFirst(2))
+                return URL(fileURLWithPath: path).lastPathComponent
+            }
+        return (body, files)
+    }
+
     /// Live Streaming Activity Summary + Task Checklist Card (1:1 Match to Screenshot 1)
     private var liveStatusAndStepsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let awaitingReplyForNewTurn = transcript.last?.role == "user"
+        let hasActiveSteps = liveSteps.contains(where: { $0.status != "done" })
+        let showStepsCard = !liveSteps.isEmpty && (!awaitingReplyForNewTurn || hasActiveSteps)
+        return VStack(alignment: .leading, spacing: 10) {
             // Collapsible "Ran commands, edited files >" activity summary
-            if let act = liveStatus?.recentActivity, !act.isEmpty {
+            if showStepsCard, let act = liveStatus?.recentActivity, !act.isEmpty {
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { showRecentToolsExpanded.toggle() }
                 } label: {
@@ -1180,8 +1223,8 @@ struct ContentView: View {
                 }
             }
 
-            // Task Checklist Card (exact match to official web UI)
-            if !liveSteps.isEmpty {
+            // Task Checklist Card (only shown when active or for the latest assistant turn)
+            if showStepsCard {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(liveSteps) { st in
                         HStack(alignment: .center, spacing: 10) {

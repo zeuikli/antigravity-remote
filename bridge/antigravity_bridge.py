@@ -372,10 +372,11 @@ class SessionManager:
         target_cid = str(payload.get("conversationId") or "").strip()
         prompt_text = str(payload.get("prompt") or "").strip()
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        is_headless_print = "-p" in cmd or "exec" in cmd or "run" in cmd
         proc = subprocess.Popen(
             cmd,
             cwd=cwd,
-            stdin=subprocess.PIPE,
+            stdin=subprocess.DEVNULL if is_headless_print else subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
