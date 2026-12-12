@@ -730,6 +730,13 @@ def read_conversation_live_meta(conv_id: str) -> dict[str, Any]:
             total_steps = max(total_steps, int(obj.get("step_index") or 0))
             if obj.get("model"):
                 last_model = str(obj["model"])
+            # Reset per-turn progress whenever a new user message starts
+            if obj.get("type") == "USER_INPUT" or obj.get("role") == "user":
+                current_focus = ""
+                steps = []
+                tool_kinds.clear()
+                recent_tools = []
+                continue
             for tc in obj.get("tool_calls") or []:
                 name = str(tc.get("name") or "")
                 args = tc.get("arguments") or tc.get("args") or {}
@@ -769,8 +776,19 @@ def read_conversation_live_meta(conv_id: str) -> dict[str, Any]:
     except Exception:
         pass
     ordered = [k for k in ("Ran commands", "edited files", "read files", "searched web") if k in tool_kinds]
+    # Only surface live progress & task checklist while actively running (matches official Web UI)
+    if not is_running:
+        return {
+            "isRunning": False,
+            "currentFocus": "",
+            "lastModel": last_model,
+            "totalSteps": total_steps,
+            "steps": [],
+            "recentActivity": "",
+            "recentTools": [],
+        }
     return {
-        "isRunning": is_running,
+        "isRunning": True,
         "currentFocus": current_focus,
         "lastModel": last_model,
         "totalSteps": total_steps,
