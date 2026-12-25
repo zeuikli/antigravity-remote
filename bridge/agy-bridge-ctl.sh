@@ -55,6 +55,11 @@ case "$cmd" in
   start|install)
     install_plist
     launchctl bootout "gui/$UID_NUM/$LABEL" 2>/dev/null || true
+    # bootout 是非同步的；服務還沒卸載完就 bootstrap 會得到 error 5
+    for _ in $(seq 50); do
+      launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || break
+      sleep 0.2
+    done
     launchctl bootstrap "gui/$UID_NUM" "$PLIST"
     launchctl kickstart -k "gui/$UID_NUM/$LABEL"
     sleep 1
