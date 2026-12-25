@@ -1619,6 +1619,11 @@ def make_handler(token: str, sessions: SessionManager) -> type[BaseHTTPRequestHa
             path = urllib.parse.urlparse(self.path).path
             try:
                 body = self._read_body()
+                # Observe 模式預設全擋，只放行不會讓 Mac 多做事的請求
+                stops_work = path.startswith(("/api/sessions/", "/api/pty/")) and path.endswith("/cancel")
+                reads_status = path == "/api/remote-control" and str(body.get("action", "status")) == "status"
+                if not (path == "/api/computer/profile" or stops_work or reads_status):
+                    COMPUTER_CTL.require_owner(path)
                 if path == "/api/conversations/create":
                     req_body: dict[str, Any] = {}
                     for k in ("title", "model", "tags", "projectId", "environmentId"):
@@ -1661,7 +1666,6 @@ def make_handler(token: str, sessions: SessionManager) -> type[BaseHTTPRequestHa
                     AUDIT_LOG.record("session.cancel", f"sid={sid}", "ok", self.address_string())
                     self._send_json(HTTPStatus.OK, sessions.cancel(sid))
                 elif path == "/api/pty/start":
-                    COMPUTER_CTL.require_owner("啟動遠端互動終端機 (PTY)")
                     res = PTY_MANAGER.start(
                         cwd=str(body.get("cwd") or ""),
                         cols=int(body.get("cols") or 80),
@@ -1670,7 +1674,6 @@ def make_handler(token: str, sessions: SessionManager) -> type[BaseHTTPRequestHa
                     AUDIT_LOG.record("pty.start", f"cwd={res['cwd']} id={res['id']}", "ok", self.address_string())
                     self._send_json(HTTPStatus.OK, res)
                 elif path.startswith("/api/pty/") and path.endswith("/input"):
-                    COMPUTER_CTL.require_owner("傳送終端機指令 (PTY)")
                     pid_id = path.split("/")[3]
                     txt = str(body.get("text") or "")
                     raw = bool(body.get("raw", False))
@@ -1697,13 +1700,11 @@ def make_handler(token: str, sessions: SessionManager) -> type[BaseHTTPRequestHa
                         int(body.get("seconds", 3600)),
                     ))
                 elif path == "/api/desktop":
-                    COMPUTER_CTL.require_owner("控制 Mac Desktop 視窗")
                     act = str(body.get("action", ""))
                     res = run_desktop_action(act, body.get("path"))
                     AUDIT_LOG.record("desktop.action", f"{act} {body.get('path') or ''}".strip(), "ok" if res.get("ok") else "error", self.address_string())
                     self._send_json(HTTPStatus.OK, res)
                 elif path == "/api/quick-action":
-                    COMPUTER_CTL.require_owner("執行遠端快捷動作")
                     act = str(body.get("action", ""))
                     res = run_quick_action(act, str(body.get("cwd", "")))
                     AUDIT_LOG.record("quick_action", act, "ok" if res.get("ok") else "error", self.address_string())

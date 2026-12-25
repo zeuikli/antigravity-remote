@@ -4,6 +4,7 @@
 import json
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -53,6 +54,73 @@ class BridgeTests(unittest.TestCase):
         code, data = self._get("/api/conversations", token=self.token)
         self.assertEqual(code, 200)
         self.assertIn("conversations", data)
+
+    def _post(self, path: str, body: dict) -> int:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"X-AGY-Token": self.token, "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status
+        except urllib.error.HTTPError as err:
+            with err:
+                return err.code
+
+    def test_observe_profile_blocks_every_write(self) -> None:
+        stubs = [
+            mock.patch.object(self.sessions, "start", return_value={}),
+            mock.patch.object(self.sessions, "send_input", return_value={}),
+            mock.patch.object(self.sessions, "cancel", return_value={}),
+            mock.patch.object(bridge, "call_conversation_service", return_value={}),
+            mock.patch.object(bridge, "write_cli_settings", return_value={}),
+            mock.patch.object(bridge, "run_remote_control_subcommand", return_value={}),
+            mock.patch.object(bridge, "run_desktop_action", return_value={"ok": True}),
+            mock.patch.object(bridge, "run_quick_action", return_value={"ok": True}),
+            mock.patch.object(bridge.RC_GUARD, "set_guard", return_value={}),
+            mock.patch.object(bridge.RC_GUARD, "set_keep_awake", return_value={}),
+            mock.patch.object(bridge.PTY_MANAGER, "start", return_value={"cwd": "", "id": "x"}),
+            mock.patch.object(bridge.PTY_MANAGER, "send_input", return_value={}),
+            mock.patch.object(bridge.PTY_MANAGER, "cancel", return_value={}),
+            mock.patch.object(bridge.AUDIT_LOG, "record"),
+        ]
+        for stub in stubs:
+            stub.start()
+            self.addCleanup(stub.stop)
+        self.addCleanup(bridge.COMPUTER_CTL.set_profile, "owner")
+        self.assertEqual(self._post("/api/computer/profile", {"profile": "observe"}), 200)
+
+        blocked = {
+            "/api/conversations/create": {"prompt": "hi"},
+            "/api/conversations/update": {},
+            "/api/conversations/delete": {},
+            "/api/sessions/start": {"prompt": "hi"},
+            "/api/sessions/abc/input": {"text": "y"},
+            "/api/pty/start": {},
+            "/api/pty/abc/input": {"text": "ls"},
+            "/api/remote-control": {"action": "start"},
+            "/api/remote-control/guard": {"enabled": False},
+            "/api/keep-awake": {"enabled": True},
+            "/api/desktop": {"action": "open"},
+            "/api/quick-action": {"action": "git_status"},
+            "/api/settings": {"settings": {}},
+            "/api/upload": {"contentBase64": "aGk=", "filename": "a.txt"},
+        }
+        for path, body in blocked.items():
+            with self.subTest(blocked=path):
+                self.assertEqual(self._post(path, body), 403)
+
+        # 停止工作、查狀態、切回可操作仍然可用
+        for path, body in (
+            ("/api/sessions/abc/cancel", {}),
+            ("/api/pty/abc/cancel", {}),
+            ("/api/remote-control", {"action": "status"}),
+            ("/api/computer/profile", {"profile": "owner"}),
+        ):
+            with self.subTest(allowed=path):
+                self.assertEqual(self._post(path, body), 200)
+        self.assertEqual(self._post("/api/sessions/start", {"prompt": "hi"}), 200)
 
 
 if __name__ == "__main__":
