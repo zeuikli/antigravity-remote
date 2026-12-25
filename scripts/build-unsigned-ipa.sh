@@ -16,7 +16,7 @@ xcodebuild test \
   -project "$IOS_DIR/AntigravityRemote.xcodeproj" \
   -scheme AntigravityRemote \
   -sdk iphonesimulator \
-  -destination "platform=iOS Simulator,id=FF441399-9CA4-4949-B7EF-D5C2D9508BAC" \
+  -destination "platform=iOS Simulator,${AGY_SIM:-name=iPhone 17}" \
   -derivedDataPath "$DIST_DIR/DerivedData-sim" \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | { grep -E "Executed|TEST SUCCEEDED|TEST FAILED|error:" || true; }
 

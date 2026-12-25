@@ -15,3 +15,6 @@ __pycache__/
 .env
 *.ipa
 *.mobileprovision
+
+# 個人識別碼
+ios/Config/Local.xcconfig

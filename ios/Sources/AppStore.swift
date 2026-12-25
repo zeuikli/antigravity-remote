@@ -69,8 +69,8 @@ final class AppStore: ObservableObject {
     @AppStorage("agy.selectedEngine") var selectedEngine: String = "agy"
     @AppStorage("agy.fleetHostsJSON") var fleetHostsJSON: String = ""
     @AppStorage("agy.interfaceMode") var interfaceModeRaw: String = AGYInterfaceMode.native.rawValue
-    @AppStorage("agy.profileName") var profileName: String = "Zeuik Li"
-    @AppStorage("agy.profileEmail") var profileEmail: String = "zeuik@local"
+    @AppStorage("agy.profileName") var profileName: String = "使用者"
+    @AppStorage("agy.profileEmail") var profileEmail: String = "you@local"
     @AppStorage("agy.cachedTailscaleDNS") var cachedTailscaleDNS: String = ""
     @AppStorage("agy.cachedTailscaleIP") var cachedTailscaleIP: String = ""
     @AppStorage("agy.cachedLanIP") var cachedLanIP: String = ""
@@ -177,7 +177,7 @@ final class AppStore: ObservableObject {
                     await self?.wakeAndHeartbeat()
                 }
             }
-            mon.start(queue: DispatchQueue(label: "com.zeuik.antigravity.pathmonitor"))
+            mon.start(queue: DispatchQueue(label: "antigravity.pathmonitor"))
             pathMonitor = mon
         }
         // 2. Continuous 8-second Heartbeat loop with exponential backoff when offline
