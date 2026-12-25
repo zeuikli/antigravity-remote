@@ -49,7 +49,7 @@ struct OnboardingGuideView: View {
             bullets: [
                 "1. Mac 與 iPhone 都裝好 Tailscale App，用「同一個帳號」登入。",
                 "2. 打開兩邊的開關（看到綠燈就完成！）。",
-                "3. 之後 Mac 會自動獲得一個專屬網址（例如 zeuiks-macbook-pro.tail....ts.net），永遠不會跑掉。"
+                "3. 之後 Mac 會自動獲得一個專屬網址（例如 my-mac.tailnet.ts.net），永遠不會跑掉。"
             ],
             copyCmd: nil,
             copyLabel: nil

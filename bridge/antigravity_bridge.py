@@ -366,8 +366,7 @@ class SessionManager:
         cmd = self.build_cli_args(payload)
         cwd = str(payload.get("cwd") or "").strip()
         if not cwd or not os.path.isdir(cwd):
-            default_proj = str(HOME / "stoat-keyboard")
-            cwd = default_proj if os.path.isdir(default_proj) else str(HOME)
+            cwd = str(HOME)
         sid = uuid.uuid4().hex[:12]
         target_cid = str(payload.get("conversationId") or "").strip()
         prompt_text = str(payload.get("prompt") or "").strip()
@@ -857,9 +856,7 @@ def run_agy_subcommand(args: list[str], timeout: int = 15) -> dict[str, Any]:
 
 
 def read_workspace_git_diff(cwd: str) -> dict[str, Any]:
-    target = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME / "stoat-keyboard")
-    if not os.path.isdir(target):
-        target = str(HOME)
+    target = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME)
     try:
         num = subprocess.run(["git", "-C", target, "diff", "--numstat"], capture_output=True, text=True, timeout=8)
         files: list[dict[str, Any]] = []
@@ -1168,9 +1165,7 @@ class PTYManager:
         self._sessions: dict[str, dict[str, Any]] = {}
 
     def start(self, cwd: str = "", cols: int = 80, rows: int = 24) -> dict[str, Any]:
-        target_cwd = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME / "stoat-keyboard")
-        if not os.path.isdir(target_cwd):
-            target_cwd = str(HOME)
+        target_cwd = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME)
         master_fd, slave_fd = pty.openpty()
         try:
             winsize = struct.pack("HHHH", max(12, min(rows, 80)), max(40, min(cols, 200)), 0, 0)
@@ -1331,7 +1326,7 @@ def run_doctor_check() -> dict[str, Any]:
 
 def run_quick_action(action: str, cwd: str) -> dict[str, Any]:
     """Exclusive Mac Desktop & CLI remote quick actions triggered from iPhone."""
-    target = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME / "stoat-keyboard")
+    target = cwd.strip() if cwd and os.path.isdir(cwd) else str(HOME)
     if not os.path.isdir(target):
         target = str(HOME)
     if action == "git_status":

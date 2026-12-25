@@ -277,7 +277,7 @@ final class AppStore: ObservableObject {
         if let h = status?.hostname, !h.isEmpty {
             return h.replacingOccurrences(of: ".local", with: "")
         }
-        return "zeuik-macbook-pro"
+        return "Mac"
     }
 
     var slashCommands: [SlashCommandItem] {

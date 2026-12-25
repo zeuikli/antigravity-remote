@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IOS_DIR="$ROOT/ios"
 DIST_DIR="$ROOT/dist"
-ICLOUD_DIR="/Users/zeuik/Library/Mobile Documents/com~apple~CloudDocs/AntigravityRemote"
+ICLOUD_DIR="$HOME/Library/Mobile Documents/com~apple~CloudDocs/AntigravityRemote"
 
 mkdir -p "$DIST_DIR"
 

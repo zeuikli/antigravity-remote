@@ -21,7 +21,7 @@ final class AntigravityRemoteTests: XCTestCase {
     func testCLILaunchConfigSerializesAllOfficialFlags() {
         var cfg = CLILaunchConfig()
         cfg.prompt = "/plan audit auth"
-        cfg.cwd = "/Users/zeuik/stoat-keyboard"
+        cfg.cwd = "/Users/you/project"
         cfg.model = "pro"
         cfg.effort = "high"
         cfg.mode = "plan"
@@ -74,7 +74,7 @@ final class AntigravityRemoteTests: XCTestCase {
         ```swift
         let x = 42
         ```
-        見 [AppStore.swift](file:///Users/zeuik/AppStore.swift)
+        見 [AppStore.swift](file:///Users/you/AppStore.swift)
         """
         let blocks = MarkdownParser.parse(md)
         XCTAssertEqual(blocks.count, 4)
@@ -111,7 +111,7 @@ final class AntigravityRemoteTests: XCTestCase {
     @MainActor
     func testFleetHostPersistenceAndMultiCLIEnginePayload() {
         let hosts = [
-            FleetHost(id: "m1", label: "MacBook Pro", baseURL: "http://mbp.ts.net:8765", token: "tok1", defaultCwd: "/Users/zeuik"),
+            FleetHost(id: "m1", label: "MacBook Pro", baseURL: "http://mbp.ts.net:8765", token: "tok1", defaultCwd: "/Users/you"),
             FleetHost(id: "m2", label: "Mac mini", baseURL: "http://mini.ts.net:8765", token: "tok2", defaultCwd: "/srv/code"),
         ]
         let encoded = AppStore.encodeFleetHosts(hosts)

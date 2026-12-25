@@ -1,6 +1,6 @@
 # 從零打造原生 Antigravity iOS App：架構設計、踩坑排解與克服全紀錄
 
-> **專案名稱**：Antigravity Remote（獨立專案目錄：`/Users/zeuik/AntigravityRemote`）  
+> **專案名稱**：Antigravity Remote（獨立專案目錄：`~/AntigravityRemote`）  
 > **目標平台**：iOS 17+（SwiftUI 原生 App，無簽署 IPA 自簽安裝）＋ macOS 伴隨服務（Python 3 標準函式庫 `launchd` 常駐 Bridge）＋ Google Antigravity CLI（`agy 1.5.30`）
 
 ---
@@ -9,7 +9,7 @@
 
 日常開發時，經常需要在離開 Mac 的情況下，用 iPhone 追蹤正在執行的 Agent 任務、閱讀長篇 Markdown 報告、切換模型下達 `/` Slash 指令，甚至把手機截圖直接傳給 Agent 診斷問題。
 
-雖然 Google Antigravity 已有行動網頁版（`antigravity.google.com`）與 Desktop 2.0 桌面版，但在手機瀏覽器中仍有網址列佔位、本機終端機與專案切換不便、相簿與檔案上傳步驟繁瑣等限制。因此我們決定獨立建立 `/Users/zeuik/AntigravityRemote`，從零打造一套 **100% 原生 SwiftUI 的 Antigravity iOS App**，搭配 **零外部依賴的 Mac Companion Bridge**，透過 **Tailscale** 安全遠端操控整台 Mac 上的 Antigravity。
+雖然 Google Antigravity 已有行動網頁版（`antigravity.google.com`）與 Desktop 2.0 桌面版，但在手機瀏覽器中仍有網址列佔位、本機終端機與專案切換不便、相簿與檔案上傳步驟繁瑣等限制。因此我們決定獨立建立 `~/AntigravityRemote`，從零打造一套 **100% 原生 SwiftUI 的 Antigravity iOS App**，搭配 **零外部依賴的 Mac Companion Bridge**，透過 **Tailscale** 安全遠端操控整台 Mac 上的 Antigravity。
 
 ---
 
@@ -70,7 +70,7 @@
 - **根因**：Mac 上只裝了桌面版 `/Applications/Antigravity.app`，尚未安裝獨立的 `agy` CLI（`which agy` 為空），導致 `POST /api/sessions/start` 回報找不到執行檔，而對話頁原本未將錯誤訊息顯示於輸入框上方。
 - **克服方式**：
   1. 在對話頁輸入框上方加入明確的橘色錯誤提示條與「改用網頁版」一鍵切換鈕，不再靜默失敗。
-  2. 透過官方腳本 `curl -fsSL https://antigravity.google/cli/install.sh | bash` 安裝 `agy 1.5.30`（`darwin_arm64`）至 `/Users/zeuik/.local/bin/agy`，實測直接承接現有 Google 憑證回覆 `PONG`，重啟 Bridge 後立即偵測成功。
+  2. 透過官方腳本 `curl -fsSL https://antigravity.google/cli/install.sh | bash` 安裝 `agy 1.5.30`（`darwin_arm64`）至 `~/.local/bin/agy`，實測直接承接現有 Google 憑證回覆 `PONG`，重啟 Bridge 後立即偵測成功。
 
 ### 問題 9：模型 ID 不符與桌面版對話報錯 `trajectory not found`
 - **現象**：裝好 `agy 1.5.30` 後從 iPhone 送出訊息，Mac Bridge 日誌顯示 `HTTP 200`，但 `agy` 行程回傳 `exitCode: 1`：`trajectory not found: a69b8c6d-...`；此外 `agy models` 要求的實際 ID 為 `gemini-4-neon-medium`、`claude-opus-5-5-medium` 等格式，與 UI 顯示名稱略有差異。
@@ -107,7 +107,7 @@
 
 ## 四、最終成果與驗證紀錄
 
-- **獨立專案目錄**：`/Users/zeuik/AntigravityRemote`
+- **獨立專案目錄**：`~/AntigravityRemote`
 - **Mac Bridge 驗證**：`test_bridge.py` **3/3 PASS**；端對端 API ＋ `agy 1.5.30` 實測全數通過（含中文 Session、圖片上傳、模型正規化、無介面工具執行、上下文多輪銜接、`/api/usage`、`/api/agents`、`/api/git-diff`、`/api/fs/list` 與即時 `update_steps` 任務清單）
 - **iOS 單元測試**：`AntigravityRemoteTests` **5/5 PASS**（Simulator-only），`Release` `iphoneos` 無簽署編譯 `** BUILD SUCCEEDED **`、`BUILD_AND_ICLOUD_UPLOAD=PASS`
 - **iCloud Drive 交付產物**：

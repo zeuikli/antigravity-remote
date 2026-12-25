@@ -136,7 +136,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showFolderPicker) {
             MacFolderPickerSheet(
-                initialPath: store.defaultCwd.isEmpty ? "/Users/zeuik" : store.defaultCwd,
+                initialPath: store.defaultCwd.isEmpty ? "~" : store.defaultCwd,
                 title: "選擇 Mac 資料夾 / 檔案"
             ) { path, isDir in
                 composerText += (composerText.isEmpty ? "" : " ") + (isDir ? "@folder \(path) " : "@file \(path) ")
@@ -144,7 +144,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showDrivePicker) {
             MacFolderPickerSheet(
-                initialPath: "/Users/zeuik/Library/Mobile Documents/com~apple~CloudDocs/AntigravityRemote",
+                initialPath: "~/Library/Mobile Documents/com~apple~CloudDocs/AntigravityRemote",
                 title: "iCloud Drive / 雲端產物"
             ) { path, isDir in
                 composerText += (composerText.isEmpty ? "" : " ") + (isDir ? "@folder \(path) " : "@file \(path) ")
@@ -237,7 +237,7 @@ struct ContentView: View {
 
     // MARK: - Top Bars (Exact Match to Screenshots 1 & 2)
 
-    /// Screenshot 1 Top Bar: [A] [● zeuik-m... ⌄]   🔍  ⚙️  ↻  💬  (Avatar)
+    /// Screenshot 1 Top Bar: [A] [● my-mac... ⌄]   🔍  ⚙️  ↻  💬  (Avatar)
     private var homeTopBar: some View {
         HStack(spacing: 10) {
             // Antigravity Logo Menu (switch 原生 / Desktop / 網頁版)
@@ -1305,7 +1305,7 @@ struct ContentView: View {
         if !cwd.isEmpty {
             return URL(fileURLWithPath: cwd).lastPathComponent
         }
-        return "stoat-keyboard"
+        return "Home"
     }
 
     private func sendPrompt(forceImmediate: Bool) {

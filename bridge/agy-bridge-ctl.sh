@@ -3,7 +3,7 @@ set -euo pipefail
 
 LABEL="com.zeuik.antigravity.remote-bridge"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-BRIDGE_PY="/Users/zeuik/AntigravityRemote/bridge/antigravity_bridge.py"
+BRIDGE_PY="$(cd "$(dirname "$0")" && pwd)/antigravity_bridge.py"
 TOKEN_FILE="$HOME/.gemini/antigravity-cli/remote-bridge-token"
 LOG_OUT="$HOME/Library/Logs/AntigravityRemoteBridge.log"
 LOG_ERR="$HOME/Library/Logs/AntigravityRemoteBridge.err.log"
