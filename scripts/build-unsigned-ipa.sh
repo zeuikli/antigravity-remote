@@ -18,7 +18,7 @@ xcodebuild test \
   -sdk iphonesimulator \
   -destination "platform=iOS Simulator,id=FF441399-9CA4-4949-B7EF-D5C2D9508BAC" \
   -derivedDataPath "$DIST_DIR/DerivedData-sim" \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | grep -E "Executed|TEST SUCCEEDED|TEST FAILED|error:" || true
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES | { grep -E "Executed|TEST SUCCEEDED|TEST FAILED|error:" || true; }
 
 echo "==> 3. Build Release iphoneos .app (unsigned, ready for self-signing)"
 xcodebuild build \

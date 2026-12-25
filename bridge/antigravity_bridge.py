@@ -144,7 +144,7 @@ def load_or_create_token(explicit_token: str | None) -> str:
         if tok:
             return tok
     AGY_CLI_DIR.mkdir(parents=True, exist_ok=True)
-    tok = secrets.token_urlsafe(24)
+    tok = secrets.token_urlsafe(32)
     BRIDGE_TOKEN_PATH.write_text(tok + "\n", encoding="utf-8")
     os.chmod(BRIDGE_TOKEN_PATH, 0o600)
     return tok
